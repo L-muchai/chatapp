@@ -2,6 +2,8 @@ package auth
 
 import (
 	"errors"
+	"fmt"
+
 	"github.com/Mickeyy-projects/chat-app/internal/models"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -14,6 +16,23 @@ func HashPassword(password string) (string, error) {
 func CheckPasswordHash(password, hash string) bool {
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	return err == nil
+}
+
+func Login(email, password string) (*models.User, error) {
+	user, err := GetUserByEmail(email)
+	if err != nil {
+		return nil, fmt.Errorf("user not found")
+	}
+
+	if !user.Verified {
+		return nil, fmt.Errorf("account not verified")
+	}
+
+	if !CheckPasswordHash(password, user.Password) {
+		return nil, fmt.Errorf("invalid credentials")
+	}
+
+	return user, nil
 }
 
 func RegisterUser(email, password string) (*models.User, error) {
@@ -36,7 +55,7 @@ func RegisterUser(email, password string) (*models.User, error) {
 }
 
 func SetProfile(user *models.User, username, displayName string) error {
-	if user.Verified == false {
+	if !user.Verified {
 		return errors.New("account not verified")
 	}
 

@@ -4,8 +4,40 @@ import (
 	"net/http"
 
 	"github.com/Mickeyy-projects/chat-app/internal/otp"
+	"github.com/Mickeyy-projects/chat-app/internal/utils"
 	"github.com/gin-gonic/gin"
 )
+
+type LoginRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required"`
+}
+
+func LoginHandler(c *gin.Context) {
+	var req LoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	user, err := Login(req.Email, req.Password)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Generate JWT
+	token, err := utils.GenerateToken(user.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "login successful",
+		"token":   token,
+	})
+}
 
 type RegisterRequest struct {
 	Email    string `json:"email" binding:"required,email"`
@@ -32,12 +64,11 @@ func RegisterHandler(c *gin.Context) {
 		return
 	}
 
-	/// Send OTP via Ahasend
-	if err := otp.SendEmail(user.Email, session.Code); err != nil {
+	// Send OTP via Gmail SMTP
+	if err := otp.SendEmailSMTP(user.Email, session.Code); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send OTP"})
 		return
 	}
-	// otp.SendEmail(user.Email, session.Code)
 
 	c.JSON(http.StatusCreated, gin.H{"message": "User registered. Please verify OTP."})
 }
