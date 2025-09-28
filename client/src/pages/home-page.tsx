@@ -8,7 +8,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const [isUserSearchOpen, setIsUserSearchOpen] = useState(false);
 
-  if (!user?.isProfileSetup) {
+  if (!user?.IsProfileSetup) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

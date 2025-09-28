@@ -1,5 +1,8 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
+// Get API URL from environment or default to localhost:8080
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
@@ -12,9 +15,18 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  // Prepend API_URL if the url doesn't start with http
+  const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
+  
+  // Get token from localStorage for authorization
+  const token = localStorage.getItem("token");
+  
+  const res = await fetch(fullUrl, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers: {
+      ...(data ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+    },
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -29,7 +41,17 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
+    // Build the full URL with API_URL
+    const endpoint = queryKey.join("/");
+    const fullUrl = endpoint.startsWith('http') ? endpoint : `${API_URL}/${endpoint}`;
+    
+    // Get token from localStorage for authorization
+    const token = localStorage.getItem("token");
+    
+    const res = await fetch(fullUrl, {
+      headers: {
+        ...(token && { "Authorization": `Bearer ${token}` }),
+      },
       credentials: "include",
     });
 

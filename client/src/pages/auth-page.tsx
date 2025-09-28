@@ -1,71 +1,84 @@
+// auth-page.tsx
+
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { insertUserSchema, loginSchema } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { MessageCircle, Eye, EyeOff } from "lucide-react";
-import { z } from "zod";
 
-const registerFormSchema = insertUserSchema.extend({
-  confirmPassword: z.string().min(6, "Password must be at least 6 characters"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+interface RegisterFormData {
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
 
-type RegisterFormData = z.infer<typeof registerFormSchema>;
-type LoginFormData = z.infer<typeof loginSchema>;
+interface LoginFormData {
+  email: string;
+  password: string;
+}
 
 export default function AuthPage() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const { user, loginMutation, registerMutation } = useAuth();
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated - use more specific dependencies to avoid infinite loops
   useEffect(() => {
     if (user) {
-      if (!user.isEmailVerified) {
-        setLocation("/verify-email");
-      } else if (!user.isProfileSetup) {
-        setLocation("/profile-setup");
-      } else {
-        setLocation("/");
+      if (!user.Verified) {
+        // Only redirect unverified users to email verification page
+        navigate("/verify-email");
+      } else if (user.Username) {
+        // Already verified and profile setup done → go to home
+        navigate("/");
       }
+      // Otherwise, let them stay on AuthPage or be redirected after verification
     }
-  }, [user, setLocation]);
+  }, [user?.id, user?.Verified, user?.Username, navigate]);
+
 
   const loginForm = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const registerForm = useForm<RegisterFormData>({
-    resolver: zodResolver(registerFormSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
+    defaultValues: { email: "", password: "", confirmPassword: "" },
   });
 
   const onLogin = (data: LoginFormData) => {
+    console.log("Starting login process with:", data);
     loginMutation.mutate(data);
   };
 
   const onRegister = (data: RegisterFormData) => {
+    if (data.password !== data.confirmPassword) {
+      alert("Passwords do not match");
+      return;
+    }
     const { confirmPassword, ...registerData } = data;
-    registerMutation.mutate(registerData);
+    
+    console.log("Starting registration process...");
+    localStorage.setItem("registrationEmail", registerData.email);
+    
+    registerMutation.mutate(registerData, {
+      onSuccess: () => {
+        console.log("Registration successful, navigating to verify-email");
+        navigate("/verify-email");
+      },
+      onError: () => {
+        // Only clean up localStorage, don't show toast (handled in use-auth.tsx)
+        localStorage.removeItem("registrationEmail");
+      }
+    });
   };
+
+  // Removed duplicate useEffect - navigation is handled in onRegister callback
 
   if (user) return null; // Prevent flash while redirecting
 
@@ -121,7 +134,7 @@ export default function AuthPage() {
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                   onClick={() => setIsLoginMode(true)}
-                  data-testid="tab-signin"
+                  disabled={registerMutation.isPending}
                 >
                   Sign In
                 </button>
@@ -132,7 +145,7 @@ export default function AuthPage() {
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                   onClick={() => setIsLoginMode(false)}
-                  data-testid="tab-signup"
+                  disabled={registerMutation.isPending}
                 >
                   Sign Up
                 </button>
@@ -148,13 +161,7 @@ export default function AuthPage() {
                       type="email"
                       placeholder="Enter your email"
                       {...loginForm.register("email")}
-                      data-testid="input-email"
                     />
-                    {loginForm.formState.errors.email && (
-                      <p className="text-sm text-destructive mt-1">
-                        {loginForm.formState.errors.email.message}
-                      </p>
-                    )}
                   </div>
                   <div>
                     <Label htmlFor="login-password">Password</Label>
@@ -164,29 +171,17 @@ export default function AuthPage() {
                         type={showPassword ? "text" : "password"}
                         placeholder="Enter your password"
                         {...loginForm.register("password")}
-                        data-testid="input-password"
                       />
                       <button
                         type="button"
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowPassword(!showPassword)}
-                        data-testid="button-toggle-password"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    {loginForm.formState.errors.password && (
-                      <p className="text-sm text-destructive mt-1">
-                        {loginForm.formState.errors.password.message}
-                      </p>
-                    )}
                   </div>
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={loginMutation.isPending}
-                    data-testid="button-signin"
-                  >
+                  <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
                     {loginMutation.isPending ? "Signing In..." : "Sign In"}
                   </Button>
                 </form>
@@ -199,13 +194,7 @@ export default function AuthPage() {
                       type="email"
                       placeholder="Enter your email"
                       {...registerForm.register("email")}
-                      data-testid="input-register-email"
                     />
-                    {registerForm.formState.errors.email && (
-                      <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.email.message}
-                      </p>
-                    )}
                   </div>
                   <div>
                     <Label htmlFor="register-password">Password</Label>
@@ -215,22 +204,15 @@ export default function AuthPage() {
                         type={showPassword ? "text" : "password"}
                         placeholder="Create a password"
                         {...registerForm.register("password")}
-                        data-testid="input-register-password"
                       />
                       <button
                         type="button"
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowPassword(!showPassword)}
-                        data-testid="button-toggle-register-password"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    {registerForm.formState.errors.password && (
-                      <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.password.message}
-                      </p>
-                    )}
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Confirm Password</Label>
@@ -240,29 +222,17 @@ export default function AuthPage() {
                         type={showConfirmPassword ? "text" : "password"}
                         placeholder="Confirm your password"
                         {...registerForm.register("confirmPassword")}
-                        data-testid="input-confirm-password"
                       />
                       <button
                         type="button"
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        data-testid="button-toggle-confirm-password"
                       >
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    {registerForm.formState.errors.confirmPassword && (
-                      <p className="text-sm text-destructive mt-1">
-                        {registerForm.formState.errors.confirmPassword.message}
-                      </p>
-                    )}
                   </div>
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={registerMutation.isPending}
-                    data-testid="button-signup"
-                  >
+                  <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
                     {registerMutation.isPending ? "Creating Account..." : "Sign Up"}
                   </Button>
                 </form>

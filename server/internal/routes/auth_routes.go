@@ -13,17 +13,24 @@ import (
 
 // RegisterAuthRoutes sets up all authentication-related routes.
 func RegisterAuthRoutes(router *gin.RouterGroup) {
+	// Public routes (no authentication required)
 	router.POST("/register", auth.RegisterHandler)
 	router.POST("/login", auth.LoginHandler)
 	router.POST("/verify-otp", auth.VerifyOTPHandler)
-	router.POST("/set-profile", auth.SetProfileHandler)
 
-	// ✅ NEW: return the authenticated user
+	// Protected routes (require JWT authentication)
+	router.POST("/profile-setup", middleware.AuthMiddleware(), auth.SetProfileHandler)
+
+	// ✅ Return the authenticated user
 	router.GET("/me", middleware.AuthMiddleware(), func(c *gin.Context) {
-		userID := c.GetUint("userID") // pulled from AuthMiddleware
+		userID, exists := c.Get("userID")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
 
 		var user models.User
-		if err := database.DB.First(&user, userID).Error; err != nil {
+		if err := database.DB.First(&user, userID.(uint)).Error; err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 			return
 		}

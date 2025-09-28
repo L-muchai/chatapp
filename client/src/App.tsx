@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -12,18 +12,6 @@ import ProfileSetupPage from "@/pages/profile-setup-page";
 import EmailVerificationPage from "@/pages/email-verification-page";
 import { ProtectedRoute } from "./lib/protected-route";
 
-function Router() {
-  return (
-    <Switch>
-      <ProtectedRoute path="/" component={HomePage} />
-      <Route path="/auth" component={AuthPage} />
-      <Route path="/profile-setup" component={ProfileSetupPage} />
-      <Route path="/verify-email" component={EmailVerificationPage} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -31,7 +19,18 @@ function App() {
         <AuthProvider>
           <ChatProvider>
             <Toaster />
-            <Router />
+            <BrowserRouter>
+              <Routes>
+                <Route
+                  path="/"
+                  element={<ProtectedRoute element={<HomePage />} />}
+                />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/profile-setup" element={<ProfileSetupPage />} />
+                <Route path="/verify-email" element={<EmailVerificationPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
           </ChatProvider>
         </AuthProvider>
       </TooltipProvider>

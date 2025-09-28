@@ -39,7 +39,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
     const otherUser = getOtherUser(chat);
     return (
       otherUser.displayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      otherUser.username?.toLowerCase().includes(searchQuery.toLowerCase())
+      otherUser.Username?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   });
 
@@ -60,7 +60,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                 {user?.displayName}
               </h2>
               <p className="text-xs text-muted-foreground" data-testid="text-user-username">
-                @{user?.username}
+                @{user?.Username}
               </p>
             </div>
           </div>

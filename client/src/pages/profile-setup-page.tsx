@@ -1,10 +1,8 @@
 import { useEffect } from "react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { profileSetupSchema } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,52 +11,81 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserPlus, Camera } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 
-type ProfileSetupData = z.infer<typeof profileSetupSchema>;
+interface ProfileSetupData {
+  username: string;
+  displayName: string;
+  bio?: string;
+  avatar?: string;
+}
 
 export default function ProfileSetupPage() {
-  const [, setLocation] = useLocation();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, isLoading } = useAuth(); // Make sure to get isLoading
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (!user) {
-      setLocation("/auth");
-    } else if (!user.isEmailVerified) {
-      setLocation("/verify-email");
-    } else if (user.isProfileSetup) {
-      setLocation("/");
-    }
-  }, [user, setLocation]);
-
   const form = useForm<ProfileSetupData>({
-    resolver: zodResolver(profileSetupSchema),
     defaultValues: {
-      username: "",
+      username: user?.Username || "",
       displayName: "",
       bio: "",
       avatar: "",
     },
   });
 
+  useEffect(() => {
+    // Don't redirect while still loading user data
+    if (isLoading) return;
+
+    if (!user) {
+      console.log("No user found, redirecting to /auth");
+      navigate("/auth");
+    } else if (!user.Verified) {
+      console.log("User not verified, redirecting to /verify-email");
+      navigate("/verify-email");
+    } else {
+      console.log("User is verified, staying on profile setup page");
+    }
+  }, [user, isLoading, navigate]);
+
+  // Update form when user data becomes available
+  useEffect(() => {
+    if (user && user.Username) {
+      form.setValue("username", user.Username);
+      console.log("Set username in form to:", user.Username);
+    }
+  }, [user, form]);
+
   const profileSetupMutation = useMutation({
     mutationFn: async (data: ProfileSetupData) => {
-      const res = await apiRequest("POST", "/api/profile-setup", data);
+      // Now we can send the data as-is since backend uses JWT
+      const res = await apiRequest("POST", "/auth/profile-setup", data);
       return await res.json();
     },
-    onSuccess: (updatedUser) => {
-      queryClient.setQueryData(["/api/user"], updatedUser);
+    onSuccess: (response) => {
+      // Backend returns { message, user }
+      queryClient.setQueryData(["user"], response.user);
       toast({
         title: "Profile setup complete!",
         description: "Welcome to ChatApp. You can now start chatting.",
       });
-      setLocation("/");
+      navigate("/");
     },
-    onError: (error: Error) => {
+    onError: async (error: any) => {
+      let message = "Something went wrong. Please try again.";
+
+      try {
+        const data = JSON.parse(error.message); // if apiRequest throws a Response.json() string
+        if (data.error) message = data.error;
+      } catch {
+        if (error.message.includes("username already exists")) {
+          message = "That username is already taken. Please choose another.";
+        }
+      }
+
       toast({
         title: "Profile setup failed",
-        description: error.message,
+        description: message,
         variant: "destructive",
       });
     },
@@ -68,7 +95,19 @@ export default function ProfileSetupPage() {
     profileSetupMutation.mutate(data);
   };
 
-  if (!user || !user.isEmailVerified || user.isProfileSetup) return null;
+  // Show loading while fetching user data
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-indigo-100">
+        <div className="text-center">
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect guard - only render after we've checked user state
+  if (!user || !user.Verified) return null;
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-indigo-100">
@@ -78,7 +117,9 @@ export default function ProfileSetupPage() {
             <UserPlus className="w-8 h-8 text-primary-foreground" />
           </div>
           <h1 className="text-3xl font-bold text-foreground">Set Up Profile</h1>
-          <p className="text-muted-foreground mt-2">Choose your username and display name</p>
+          <p className="text-muted-foreground mt-2">
+            Choose your username and display name
+          </p>
         </div>
 
         <Card className="border border-border shadow-lg">
@@ -98,7 +139,9 @@ export default function ProfileSetupPage() {
                     <Camera className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-2">Avatar upload coming soon</p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Avatar upload coming soon
+                </p>
               </div>
 
               <div>
@@ -106,12 +149,9 @@ export default function ProfileSetupPage() {
                 <Input
                   id="username"
                   placeholder="@username"
-                  {...form.register("username")}
+                  {...form.register("username", { required: "Username is required" })}
                   data-testid="input-username"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  This will be unique and used for others to find you
-                </p>
                 {form.formState.errors.username && (
                   <p className="text-sm text-destructive mt-1">
                     {form.formState.errors.username.message}
@@ -124,12 +164,9 @@ export default function ProfileSetupPage() {
                 <Input
                   id="displayName"
                   placeholder="Your display name"
-                  {...form.register("displayName")}
+                  {...form.register("displayName", { required: "Display name is required" })}
                   data-testid="input-display-name"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  This is how your name will appear to others
-                </p>
                 {form.formState.errors.displayName && (
                   <p className="text-sm text-destructive mt-1">
                     {form.formState.errors.displayName.message}
@@ -146,11 +183,6 @@ export default function ProfileSetupPage() {
                   {...form.register("bio")}
                   data-testid="input-bio"
                 />
-                {form.formState.errors.bio && (
-                  <p className="text-sm text-destructive mt-1">
-                    {form.formState.errors.bio.message}
-                  </p>
-                )}
               </div>
 
               <Button
