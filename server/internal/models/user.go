@@ -11,10 +11,11 @@ type User struct {
 	Username       string         `gorm:"uniqueIndex;not null"`
 	Email          string         `gorm:"uniqueIndex;not null"`
 	Password       string         `gorm:"not null"`
-	Verified       bool           `gorm:"default:false"` // account verified or not
+	Verified       bool           `gorm:"default:false"`
 	IsProfileSetup bool           `gorm:"default:false"`
 	DisplayName    string         `gorm:"not null"`
-	Bio            string         `gorm:"type:text"` // Added bio field
+	Bio            string         `gorm:"type:text"`
+	Avatar         string         `gorm:"type:text"`
 	CreatedAt      time.Time      `gorm:"autoCreateTime"`
 	UpdatedAt      time.Time      `gorm:"autoUpdateTime"`
 	DeletedAt      gorm.DeletedAt `gorm:"index"` // optional, if you want soft deletes

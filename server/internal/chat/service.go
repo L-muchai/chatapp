@@ -65,3 +65,16 @@ func MarkMessagesAsRead(userID, conversationID uint) error {
 		Where("receiver_id = ? AND conversation_id = ? AND read = ?", userID, conversationID, false).
 		Update("read", true).Error
 }
+
+// SearchUsers finds users by username (case-insensitive, partial match)
+func SearchUsers(query string, currentUserID uint) ([]models.User, error) {
+	var users []models.User
+
+	// Prevent searching yourself and limit results for performance
+	err := database.DB.
+		Where("id != ? AND username ILIKE ?", currentUserID, "%"+query+"%").
+		Limit(20).
+		Find(&users).Error
+
+	return users, err
+}

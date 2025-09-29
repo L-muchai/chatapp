@@ -48,7 +48,7 @@ export default function EmailVerificationPage() {
       console.log("Starting OTP verification for email:", email, "code:", otpCode);
       if (!email) throw new Error("Email not found");
 
-      const API_URL = import.meta.env.API_URL || "http://localhost:8080";
+      const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
       const res = await fetch(`${API_URL}/auth/verify-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -72,7 +72,7 @@ export default function EmailVerificationPage() {
       console.log("Token saved to localStorage");
 
       try {
-        const API_URL = import.meta.env.API_URL || "http://localhost:8080";
+        const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
         const userRes = await fetch(`${API_URL}/auth/me`, {
           headers: { Authorization: `Bearer ${data.token}` },
         });

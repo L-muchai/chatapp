@@ -8,7 +8,6 @@ import (
 	"github.com/MichaelCommitsAt3AM/chat-app/config"
 	"github.com/MichaelCommitsAt3AM/chat-app/internal/chat"
 	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
-	"github.com/MichaelCommitsAt3AM/chat-app/internal/middleware"
 	"github.com/MichaelCommitsAt3AM/chat-app/internal/routes"
 	"github.com/MichaelCommitsAt3AM/chat-app/pkg/websocket"
 	"github.com/gin-contrib/cors"
@@ -58,11 +57,7 @@ func main() {
 
 	// Protected chat routes
 	chatRoutes := router.Group("/chat")
-	chatRoutes.Use(middleware.AuthMiddleware())
-	{
-		chatRoutes.GET("/conversations", chat.GetConversations)
-		chatRoutes.GET("/conversations/:id/messages", chat.GetMessages)
-	}
+	routes.RegisterChatRoutes(chatRoutes)
 
 	// Disable trusting all proxies
 	if err := router.SetTrustedProxies(nil); err != nil {

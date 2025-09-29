@@ -33,7 +33,15 @@ export function UserSearchModal({ isOpen, onClose }: UserSearchModalProps) {
         setIsSearching(true);
         try {
           const results = await searchUsers(searchQuery.trim());
-          setSearchResults(results);
+          setSearchResults(
+            results.map((user: any) => ({
+              id: user.id,
+              username: user.username,
+              displayName: user.displayName,
+              avatar: user.avatar,
+              bio: user.bio,
+            }))
+          );
         } catch (error) {
           console.error("Search failed:", error);
           setSearchResults([]);

@@ -77,3 +77,39 @@ func GetMessages(c *gin.Context) {
 
 	c.JSON(http.StatusOK, messages)
 }
+
+// SearchUsersHandler handles searching users by username
+func SearchUsersHandler(c *gin.Context) {
+	userIDVal, exists := c.Get("userID") // from JWT middleware
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	currentUserID := userIDVal.(uint)
+
+	query := c.Query("q")
+	if query == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "missing query"})
+		return
+	}
+
+	users, err := SearchUsers(query, currentUserID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to search users"})
+		return
+	}
+
+	// Only return safe fields
+	results := make([]gin.H, 0, len(users))
+	for _, u := range users {
+		results = append(results, gin.H{
+			"id":          u.ID,
+			"username":    u.Username,
+			"displayName": u.DisplayName,
+			"avatar":      u.Avatar, // make sure Avatar is a URL or path
+			"bio":         u.Bio,
+		})
+	}
+
+	c.JSON(http.StatusOK, results)
+}

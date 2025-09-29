@@ -35,7 +35,7 @@ type RegisterResponse = {
   message: string;
 };
 
-type User = {
+export type User = {
   id: number;
   email: string;
   Username?: string;
@@ -43,9 +43,10 @@ type User = {
   Verified?: boolean;
   IsProfileSetup?: boolean;
   bio?: string;
+  avatar?: string;
 };
 
-const API_URL = import.meta.env.API_URL || "http://localhost:8080";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
