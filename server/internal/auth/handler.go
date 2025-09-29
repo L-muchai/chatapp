@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Mickeyy-projects/chat-app/internal/otp"
-	"github.com/Mickeyy-projects/chat-app/internal/utils"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/otp"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/utils"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )

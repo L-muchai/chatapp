@@ -1,8 +1,8 @@
 package chat
 
 import (
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 )
 
 // Find or create a conversation between 2 users
@@ -65,4 +65,3 @@ func MarkMessagesAsRead(userID, conversationID uint) error {
 		Where("receiver_id = ? AND conversation_id = ? AND read = ?", userID, conversationID, false).
 		Update("read", true).Error
 }
-

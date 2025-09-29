@@ -3,9 +3,10 @@ package otp
 import (
 	"errors"
 	"math/rand"
-	"time"	
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
+	"time"
+
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 )
 
 func GenerateOTP(userID uint, ip string) (*models.OTPSession, error) {

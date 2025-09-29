@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Mickeyy-projects/chat-app/config"
-	"github.com/Mickeyy-projects/chat-app/internal/chat"
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/middleware"
-	"github.com/Mickeyy-projects/chat-app/internal/routes"
-	"github.com/Mickeyy-projects/chat-app/pkg/websocket"
+	"github.com/MichaelCommitsAt3AM/chat-app/config"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/chat"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/middleware"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/routes"
+	"github.com/MichaelCommitsAt3AM/chat-app/pkg/websocket"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )

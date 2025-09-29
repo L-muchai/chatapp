@@ -3,9 +3,9 @@ package chat
 import (
 	"net/http"
 
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
-	"github.com/Mickeyy-projects/chat-app/pkg/websocket"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
+	"github.com/MichaelCommitsAt3AM/chat-app/pkg/websocket"
 	"github.com/gin-gonic/gin"
 	gorilla "github.com/gorilla/websocket"
 )

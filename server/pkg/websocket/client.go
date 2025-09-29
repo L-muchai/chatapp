@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"log"
 
-	"github.com/Mickeyy-projects/chat-app/internal/utils"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/utils"
 	"github.com/gorilla/websocket"
 )
 

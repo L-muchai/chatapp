@@ -3,8 +3,8 @@ package database
 import (
 	"log"
 
-	"github.com/Mickeyy-projects/chat-app/config"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
+	"github.com/MichaelCommitsAt3AM/chat-app/config"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"

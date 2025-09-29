@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Mickeyy-projects/chat-app/internal/utils"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/utils"
 
 	"github.com/gin-gonic/gin"
 )

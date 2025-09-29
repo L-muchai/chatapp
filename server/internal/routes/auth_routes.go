@@ -4,10 +4,10 @@ package routes
 import (
 	"net/http"
 
-	"github.com/Mickeyy-projects/chat-app/internal/auth"
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/middleware"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/auth"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/middleware"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 	"github.com/gin-gonic/gin"
 )
 

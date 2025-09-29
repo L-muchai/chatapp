@@ -1,8 +1,8 @@
 package auth
 
 import (
-	"github.com/Mickeyy-projects/chat-app/internal/database"
-	"github.com/Mickeyy-projects/chat-app/internal/models"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
+	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 )
 
 func CreateUser(user *models.User) error {
