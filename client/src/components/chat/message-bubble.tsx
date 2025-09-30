@@ -1,7 +1,20 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Check, CheckCheck } from "lucide-react";
 import { format } from "date-fns";
-import type { MessageWithSender } from "@shared/schema";
+import { safeFormatDate } from "@/utils/date";
+
+// Define your own type instead of using @shared/schema
+interface MessageWithSender {
+  id: number;
+  content: string;
+  createdAt: string | Date;
+  isRead?: boolean;
+  sender: {
+    id: number;
+    displayName?: string;
+    avatar?: string;
+  };
+}
 
 interface MessageBubbleProps {
   message: MessageWithSender;
@@ -9,7 +22,7 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message, isOwnMessage }: MessageBubbleProps) {
-  const formatTime = (dateString: string) => {
+  const formatTime = (dateString: string | Date) => {
     return format(new Date(dateString), "h:mm a");
   };
 
@@ -24,7 +37,7 @@ export function MessageBubble({ message, isOwnMessage }: MessageBubbleProps) {
           </div>
           <div className="flex items-center justify-end space-x-2 px-2">
             <span className="text-xs text-muted-foreground" data-testid={`message-time-${message.id}`}>
-              {formatTime(message.createdAt!)}
+              {safeFormatDate(message.createdAt)}
             </span>
             {message.isRead ? (
               <CheckCheck className="w-3 h-3 text-blue-500" data-testid={`message-read-${message.id}`} />
@@ -53,7 +66,7 @@ export function MessageBubble({ message, isOwnMessage }: MessageBubbleProps) {
         </div>
         <div className="flex items-center space-x-2 px-2">
           <span className="text-xs text-muted-foreground" data-testid={`message-time-${message.id}`}>
-            {formatTime(message.createdAt!)}
+            {formatTime(message.createdAt)}
           </span>
         </div>
       </div>

@@ -13,6 +13,8 @@ func RegisterChatRoutes(router *gin.RouterGroup) {
 	{
 		router.GET("/conversations", chat.GetConversations)
 		router.GET("/conversations/:id/messages", chat.GetMessages)
+		router.POST("/conversations/:id/read", chat.MarkMessagesAsReadHandler)
 		router.GET("/search", chat.SearchUsersHandler)
+		router.POST("/chats", chat.CreateChatHandler)
 	}
 }

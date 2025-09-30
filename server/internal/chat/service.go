@@ -1,12 +1,23 @@
 package chat
 
 import (
+	"fmt"
+
 	"github.com/MichaelCommitsAt3AM/chat-app/internal/database"
 	"github.com/MichaelCommitsAt3AM/chat-app/internal/models"
 )
 
 // Find or create a conversation between 2 users
 func GetOrCreateConversation(user1ID, user2ID uint) (*models.Conversation, error) {
+	// Validate user IDs
+	if user1ID == 0 || user2ID == 0 {
+		return nil, fmt.Errorf("invalid user IDs: user1=%d, user2=%d", user1ID, user2ID)
+	}
+
+	if user1ID == user2ID {
+		return nil, fmt.Errorf("cannot create conversation with yourself")
+	}
+
 	var convo models.Conversation
 
 	err := database.DB.Where(
@@ -30,9 +41,14 @@ func GetOrCreateConversation(user1ID, user2ID uint) (*models.Conversation, error
 
 // Save message in conversation
 func SaveMessage(senderID, receiverID uint, content string) (*models.Message, error) {
+	// Validate IDs before attempting to create conversation
+	if senderID == 0 || receiverID == 0 {
+		return nil, fmt.Errorf("invalid user IDs: sender=%d, receiver=%d", senderID, receiverID)
+	}
+
 	convo, err := GetOrCreateConversation(senderID, receiverID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get/create conversation: %w", err)
 	}
 
 	msg := models.Message{

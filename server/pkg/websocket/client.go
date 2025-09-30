@@ -17,6 +17,7 @@ type Client struct {
 }
 
 type IncomingMessage struct {
+	Type       string `json:"type"` // ADD THIS
 	ReceiverID uint   `json:"receiver_id"`
 	Content    string `json:"content"`
 }
@@ -49,20 +50,47 @@ func (c *Client) ReadPump() {
 			break
 		}
 
+		log.Printf("DEBUG - Raw message received: %s", string(raw))
+
 		var incoming IncomingMessage
 		if err := json.Unmarshal(raw, &incoming); err != nil {
 			log.Println("invalid message format:", err)
 			continue
 		}
 
-		// Broadcast to receiver
-		// ✅ client.go (inside ReadPump)
-		c.Hub.Broadcast <- Message{
-			SenderID:   c.UserID,
-			ReceiverID: incoming.ReceiverID,
-			Content:    []byte(incoming.Content),
-		}
+		log.Printf("DEBUG - Parsed message: Type=%s, ReceiverID=%d, Content=%s",
+			incoming.Type, incoming.ReceiverID, incoming.Content)
 
+		// Handle different message types
+		switch incoming.Type {
+		case "authenticate":
+			// Just log, authentication already happened via JWT
+			log.Printf("User %d authenticated via WebSocket", c.UserID)
+			continue
+
+		case "typing":
+			// Handle typing indicators if needed
+			log.Printf("User %d is typing", c.UserID)
+			continue
+
+		default:
+			// Treat as regular message
+			// Validate receiver exists and is not zero
+			if incoming.ReceiverID == 0 {
+				log.Printf("ERROR - Invalid receiver ID: 0 from user %d", c.UserID)
+				c.Conn.WriteJSON(map[string]string{
+					"error": "Invalid receiver ID",
+				})
+				continue
+			}
+
+			// Broadcast to receiver
+			c.Hub.Broadcast <- Message{
+				SenderID:   c.UserID,
+				ReceiverID: incoming.ReceiverID,
+				Content:    []byte(incoming.Content),
+			}
+		}
 	}
 }
 

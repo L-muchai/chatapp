@@ -35,15 +35,16 @@ type RegisterResponse = {
   message: string;
 };
 
+// Update User type to match backend capitalized fields
 export type User = {
-  id: number;
-  email: string;
+  ID: number;
+  Email: string;
   Username?: string;
-  displayName?: string;
+  DisplayName?: string;
   Verified?: boolean;
   IsProfileSetup?: boolean;
-  bio?: string;
-  avatar?: string;
+  Bio?: string;
+  Avatar?: string;
 };
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
@@ -65,10 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!token) return null;
 
       const res = await fetch(`${API_URL}/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` }, // ✅
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (res.status === 401) return null; // ✅ if token is invalid/expired
+      if (res.status === 401) return null;
       if (!res.ok) throw new Error("Failed to fetch user");
       return res.json();
     },
@@ -166,7 +167,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Registration successful",
         description: "Please check your email for an OTP.",
       });
-      // Removed the token fetching part - let the component handle navigation
     },
     onError: (err) => {
       console.error("Registration error:", err);

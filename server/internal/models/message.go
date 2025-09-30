@@ -7,13 +7,13 @@ import (
 )
 
 type Message struct {
-	ID             uint           `gorm:"primaryKey"`
-	ConversationID uint           `gorm:"not null;index"`
-	SenderID       uint           `gorm:"not null"`
-	ReceiverID     uint           `gorm:"not null"`
-	Content        string         `gorm:"type:text;not null"`
-	SentAt         time.Time      `gorm:"autoCreateTime"`
-	Delivered      bool           `gorm:"default:false"`
-	Read           bool           `gorm:"default:false"`
-	DeletedAt      gorm.DeletedAt `gorm:"index"`
+	ID             uint           `gorm:"primaryKey" json:"id"`
+	ConversationID uint           `gorm:"not null;index" json:"conversation_id"`
+	SenderID       uint           `gorm:"not null" json:"sender_id"`
+	ReceiverID     uint           `gorm:"not null" json:"receiver_id"`
+	Content        string         `gorm:"type:text;not null" json:"content"`
+	SentAt         time.Time      `gorm:"autoCreateTime" json:"sent_at"`
+	Delivered      bool           `gorm:"default:false" json:"delivered"`
+	Read           bool           `gorm:"default:false" json:"read"`
+	DeletedAt      gorm.DeletedAt `gorm:"index" json:"deleted_at"`
 }

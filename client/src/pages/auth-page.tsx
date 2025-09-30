@@ -40,7 +40,7 @@ export default function AuthPage() {
       }
       // Otherwise, let them stay on AuthPage or be redirected after verification
     }
-  }, [user?.id, user?.Verified, user?.Username, navigate]);
+  }, [user?.ID, user?.Verified, user?.Username, navigate]);
 
 
   const loginForm = useForm<LoginFormData>({

@@ -13,7 +13,7 @@ interface UserSearchModalProps {
 }
 
 interface SearchResult {
-  id: string;
+  id: number; // ✅ Changed from string to number
   username: string;
   displayName: string;
   avatar?: string;
@@ -35,7 +35,7 @@ export function UserSearchModal({ isOpen, onClose }: UserSearchModalProps) {
           const results = await searchUsers(searchQuery.trim());
           setSearchResults(
             results.map((user: any) => ({
-              id: user.id,
+              id: user.id, // Now preserves the numeric type
               username: user.username,
               displayName: user.displayName,
               avatar: user.avatar,
@@ -56,7 +56,7 @@ export function UserSearchModal({ isOpen, onClose }: UserSearchModalProps) {
     return () => clearTimeout(timeoutId);
   }, [searchQuery, searchUsers]);
 
-  const handleStartChat = async (userId: string) => {
+  const handleStartChat = async (userId: number) => { // ✅ Changed parameter type
     try {
       await createChat(userId);
       toast({

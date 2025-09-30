@@ -68,25 +68,30 @@ export function ChatArea() {
 
   const getOtherUser = () => {
     if (!activeChat || !user) return null;
-    return activeChat.user1.id === user.id ? activeChat.user2 : activeChat.user1;
+    return activeChat.user1.ID === user.ID ? activeChat.user2 : activeChat.user1;
   };
 
-  const formatDateDivider = (dateString: string) => {
+  const formatDateDivider = (dateString?: string) => {
+    if (!dateString) return "Unknown date";
     const date = new Date(dateString);
-    if (isToday(date)) {
-      return "Today";
-    } else if (isYesterday(date)) {
-      return "Yesterday";
-    } else {
-      return format(date, "MMMM d, yyyy");
-    }
+    if (isNaN(date.getTime())) return "Invalid date";
+
+    if (isToday(date)) return "Today";
+    if (isYesterday(date)) return "Yesterday";
+    return format(date, "MMMM d, yyyy");
   };
 
   const groupMessagesByDate = () => {
     const groups: { [key: string]: typeof messages } = {};
     
     messages.forEach(message => {
-      const date = format(new Date(message.createdAt!), "yyyy-MM-dd");
+      // Validate the date before formatting
+      if (!message.createdAt) return;
+      
+      const dateObj = new Date(message.createdAt);
+      if (isNaN(dateObj.getTime())) return; // Skip invalid dates
+      
+      const date = format(dateObj, "yyyy-MM-dd");
       if (!groups[date]) {
         groups[date] = [];
       }
@@ -118,14 +123,14 @@ export function ChatArea() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Avatar className="w-10 h-10">
-              <AvatarImage src={otherUser?.avatar || undefined} />
+              <AvatarImage src={otherUser?.Avatar || undefined} />
               <AvatarFallback>
-                {otherUser?.displayName?.slice(0, 2)?.toUpperCase() || "U"}
+                {otherUser?.DisplayName?.slice(0, 2)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
             <div>
               <h2 className="font-semibold text-foreground" data-testid="text-chat-user-name">
-                {otherUser?.displayName}
+                {otherUser?.DisplayName}
               </h2>
               <p className="text-sm text-green-500 flex items-center">
                 <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
@@ -159,13 +164,22 @@ export function ChatArea() {
             </div>
 
             {/* Messages for this date */}
-            {dateMessages.map((message) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                isOwnMessage={message.senderId === user?.id}
-              />
-            ))}
+            {dateMessages.map((message) => {
+              const sender =
+                message.senderId === user?.ID
+                  ? { id: user?.ID, DisplayName: user?.DisplayName || "You", avatar: user?.Avatar }
+                  : { id: message.senderId, displayName: otherUser?.DisplayName, avatar: otherUser?.Avatar };
+
+              const messageWithSender = { ...message, sender };
+
+              return (
+                <MessageBubble
+                  key={message.id}
+                  message={messageWithSender}
+                  isOwnMessage={message.senderId === user?.ID}
+                />
+              );
+            })}
           </div>
         ))}
 
@@ -173,9 +187,9 @@ export function ChatArea() {
         {isTyping[activeChat.id] && (
           <div className="flex items-start space-x-3">
             <Avatar className="w-8 h-8">
-              <AvatarImage src={otherUser?.avatar || undefined} />
+              <AvatarImage src={otherUser?.Avatar || undefined} />
               <AvatarFallback>
-                {otherUser?.displayName?.slice(0, 2)?.toUpperCase() || "U"}
+                {otherUser?.DisplayName?.slice(0, 2)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
             <div className="bg-card border border-border p-3 rounded-2xl rounded-tl-lg">

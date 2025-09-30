@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Settings, LogOut, Search, Plus, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { format, formatDistanceToNow, isToday, isYesterday } from "date-fns";
+import { safeFormatDate } from "@/utils/date";
 
 interface ChatSidebarProps {
   onOpenUserSearch: () => void;
@@ -17,7 +18,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const getOtherUser = (chat: any) => {
-    return chat.user1.id === user?.id ? chat.user2 : chat.user1;
+    return chat.user1.id === user?.ID ? chat.user2 : chat.user1;
   };
 
   const getLastMessage = (chat: any) => {
@@ -50,14 +51,14 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <Avatar className="w-10 h-10">
-              <AvatarImage src={user?.avatar || undefined} />
+              <AvatarImage src={user?.Avatar || undefined} />
               <AvatarFallback data-testid="text-user-initials">
-                {user?.displayName?.slice(0, 2)?.toUpperCase() || "U"}
+                {user?.DisplayName?.slice(0, 2)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
             <div>
               <h2 className="font-semibold text-foreground" data-testid="text-user-display-name">
-                {user?.displayName}
+                {user?.DisplayName}
               </h2>
               <p className="text-xs text-muted-foreground" data-testid="text-user-username">
                 @{user?.Username}
@@ -133,7 +134,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                       </h3>
                       {lastMessage && (
                         <span className="text-xs text-muted-foreground" data-testid={`text-chat-time-${chat.id}`}>
-                          {formatMessageTime(lastMessage.createdAt)}
+                          {safeFormatDate(lastMessage?.createdAt)}
                         </span>
                       )}
                     </div>

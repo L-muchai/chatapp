@@ -2,25 +2,50 @@ import { createContext, ReactNode, useContext, useState, useEffect, useCallback 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../lib/queryClient";
 import { useAuth } from "./use-auth";
-import { User } from "./use-auth"
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
+// --- Backend User Type (matches Go struct with capitalized fields) ---
+export type BackendUser = {
+  ID: number;
+  Email: string;
+  Username?: string;
+  DisplayName?: string;
+  Verified?: boolean;
+  IsProfileSetup?: boolean;
+  Bio?: string;
+  Avatar?: string;
+  CreatedAt?: string;
+  UpdatedAt?: string;
+};
 
 // --- Local Types ---
 export type Chat = {
-  id: string;
-  participants: User[];
+  id: number;
+  User1ID: number;
+  User2ID: number;
+  user1: BackendUser;
+  user2: BackendUser;
   lastMessage?: string;
-  updatedAt: string;
+  UpdatedAt: string;
+  messages?: Message[];
 };
 
 export type Message = {
-  id: string;
-  chatId: string;
-  senderId: string;
+  id: number;
+  chatId: number;
+  senderId: number;
   content: string;
   createdAt: string;
   read: boolean;
+};
+
+export type MessageWithSender = Message & {
+  sender: {
+    id: number;
+    displayName?: string;
+    avatar?: string;
+  };
 };
 
 // --- Context Type ---
@@ -34,9 +59,9 @@ type ChatContextType = {
   sendMessage: (content: string) => void;
   startTyping: () => void;
   stopTyping: () => void;
-  markMessagesAsRead: (chatId: string) => void;
-  searchUsers: (query: string) => Promise<User[]>;
-  createChat: (userId: string) => Promise<void>;
+  markMessagesAsRead: (chatId: number) => void;
+  searchUsers: (query: string) => Promise<BackendUser[]>;
+  createChat: (userId: number) => Promise<void>;
 };
 
 export const ChatContext = createContext<ChatContextType | null>(null);
@@ -52,13 +77,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // Fetch user chats
   const { data: chats = [] } = useQuery<Chat[]>({
-    queryKey: ["/api/chats"],
+    queryKey: ["chat", "conversations"],
     enabled: !!user?.IsProfileSetup,
   });
 
   // Fetch messages for active chat
   const { data: messages = [] } = useQuery<Message[]>({
-    queryKey: ["/api/chats", activeChat?.id, "messages"],
+    queryKey: ["chat", "conversations", activeChat?.id, "messages"],
     enabled: !!activeChat,
   });
 
@@ -66,15 +91,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user?.IsProfileSetup) return;
 
+    const token = localStorage.getItem("token");
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const wsUrl = `${protocol}//${API_URL.replace(/^https?:\/\//, '')}/ws?token=${encodeURIComponent(token || '')}`;
     const socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {
       setIsConnected(true);
       socket.send(JSON.stringify({
         type: 'authenticate',
-        userId: user.id,
+        userId: user.ID,
       }));
     };
 
@@ -84,9 +110,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
         switch (data.type) {
           case 'new_message':
-            queryClient.invalidateQueries({ queryKey: ["/api/chats"] });
+            queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
             if (activeChat) {
-              queryClient.invalidateQueries({ queryKey: ["/api/chats", activeChat.id, "messages"] });
+              queryClient.invalidateQueries({ 
+                queryKey: ["chat", "conversations", activeChat.id, "messages"] 
+              });
             }
             break;
 
@@ -98,7 +126,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             break;
 
           case 'message_read':
-            queryClient.invalidateQueries({ queryKey: ["/api/chats"] });
+            queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
             break;
         }
       } catch (error) {
@@ -111,14 +139,45 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setWs(socket);
 
     return () => socket.close();
-  }, [user?.IsProfileSetup, user?.id, queryClient, activeChat]);
+  }, [user?.IsProfileSetup, user?.ID, queryClient, activeChat]);
 
   // --- Actions ---
   const sendMessage = useCallback((content: string) => {
-    if (ws && activeChat && isConnected) {
-      ws.send(JSON.stringify({ type: 'send_message', chatId: activeChat.id, content }));
+    if (ws && activeChat && isConnected && user) {
+      // Use capitalized field names to match backend
+      const currentUserId = user.ID;
+      const user1Id = activeChat.user1.ID;
+      const user2Id = activeChat.user2.ID;
+      
+      // Determine the receiver (the other user in the chat)
+      const receiverId = user1Id === currentUserId ? user2Id : user1Id;
+      
+      console.log('DEBUG - Sending message:', {
+        receiverId,
+        user1Id,
+        user2Id,
+        currentUserId
+      });
+      
+      // Validate receiver_id
+      if (!receiverId || receiverId === 0) {
+        console.error('Invalid receiver ID:', {
+          receiverId,
+          user1Id,
+          user2Id,
+          currentUserId,
+          activeChat
+        });
+        return;
+      }
+      
+      ws.send(JSON.stringify({ 
+        type: 'message',
+        receiver_id: receiverId, 
+        content 
+      }));
     }
-  }, [ws, activeChat, isConnected]);
+  }, [ws, activeChat, isConnected, user]);
 
   const startTyping = useCallback(() => {
     if (ws && activeChat && isConnected) {
@@ -132,10 +191,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
   }, [ws, activeChat, isConnected]);
 
-  const markMessagesAsRead = useCallback(async (chatId: string) => {
+  const markMessagesAsRead = useCallback(async (chatId: number) => {
     try {
-      await apiRequest("POST", `/api/chats/${chatId}/read`);
-      queryClient.invalidateQueries({ queryKey: ["/api/chats"] });
+      await apiRequest("POST", `/chat/conversations/${chatId}/read`);
+      queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
     } catch (error) {
       console.error('Failed to mark messages as read:', error);
     }
@@ -144,25 +203,30 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const searchUsers = useCallback(async (query: string) => {
     if (!query.trim()) return [];
     try {
-      const res = await apiRequest(
-        "GET", 
-        `${API_URL}/chat/search?q=${encodeURIComponent(query)}`
-      );
-      return await res.json() as User[];
+      const res = await apiRequest("GET", `/chat/search?q=${encodeURIComponent(query)}`);
+      return await res.json() as BackendUser[];
     } catch (error) {
       console.error('User search failed:', error);
       return [];
     }
   }, []);
 
-  const createChat = useCallback(async (userId: string) => {
+  const createChat = useCallback(async (userId: number) => {
     try {
-      const res = await apiRequest("POST", "/api/chats", { user2Id: userId });
+      if (isNaN(userId) || userId <= 0) {
+        console.error('Invalid user ID:', userId);
+        throw new Error('Invalid user ID');
+      }
+
+      console.log('Creating chat with user ID:', userId);
+      
+      const res = await apiRequest("POST", "/chat/chats", { user2Id: userId });
       const chat = await res.json() as Chat;
       setActiveChat(chat);
-      queryClient.invalidateQueries({ queryKey: ["/api/chats"] });
+      queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
     } catch (error) {
       console.error('Failed to create chat:', error);
+      throw error;
     }
   }, [queryClient]);
 

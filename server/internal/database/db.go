@@ -28,6 +28,7 @@ func ConnectDB(cfg *config.Config) {
 func MigrateDB() {
 	err := DB.AutoMigrate(
 		&models.User{},
+		&models.Conversation{},
 		&models.Message{},
 		&models.OTPSession{},
 	)
