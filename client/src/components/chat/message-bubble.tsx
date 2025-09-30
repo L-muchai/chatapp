@@ -7,7 +7,7 @@ import { safeFormatDate } from "@/utils/date";
 interface MessageWithSender {
   id: number;
   content: string;
-  createdAt: string | Date;
+  sentAt: string | Date;
   isRead?: boolean;
   sender: {
     id: number;
@@ -37,7 +37,7 @@ export function MessageBubble({ message, isOwnMessage }: MessageBubbleProps) {
           </div>
           <div className="flex items-center justify-end space-x-2 px-2">
             <span className="text-xs text-muted-foreground" data-testid={`message-time-${message.id}`}>
-              {safeFormatDate(message.createdAt)}
+              {safeFormatDate(message.sentAt)}
             </span>
             {message.isRead ? (
               <CheckCheck className="w-3 h-3 text-blue-500" data-testid={`message-read-${message.id}`} />
@@ -66,7 +66,7 @@ export function MessageBubble({ message, isOwnMessage }: MessageBubbleProps) {
         </div>
         <div className="flex items-center space-x-2 px-2">
           <span className="text-xs text-muted-foreground" data-testid={`message-time-${message.id}`}>
-            {formatTime(message.createdAt)}
+            {formatTime(message.sentAt)}
           </span>
         </div>
       </div>

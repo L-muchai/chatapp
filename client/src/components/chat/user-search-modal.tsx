@@ -13,7 +13,7 @@ interface UserSearchModalProps {
 }
 
 interface SearchResult {
-  id: number; // ✅ Changed from string to number
+  id: number;
   username: string;
   displayName: string;
   avatar?: string;

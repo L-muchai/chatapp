@@ -86,9 +86,9 @@ export function ChatArea() {
     
     messages.forEach(message => {
       // Validate the date before formatting
-      if (!message.createdAt) return;
+      if (!message.sentAt) return;
       
-      const dateObj = new Date(message.createdAt);
+      const dateObj = new Date(message.sentAt);
       if (isNaN(dateObj.getTime())) return; // Skip invalid dates
       
       const date = format(dateObj, "yyyy-MM-dd");
@@ -159,7 +159,7 @@ export function ChatArea() {
             {/* Date Divider */}
             <div className="flex items-center justify-center mb-4">
               <span className="text-xs text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-                {formatDateDivider(dateMessages[0].createdAt)}
+                {formatDateDivider(dateMessages[0].sentAt)}
               </span>
             </div>
 
@@ -168,7 +168,7 @@ export function ChatArea() {
               const sender =
                 message.senderId === user?.ID
                   ? { id: user?.ID, DisplayName: user?.DisplayName || "You", avatar: user?.Avatar }
-                  : { id: message.senderId, displayName: otherUser?.DisplayName, avatar: otherUser?.Avatar };
+                  : { id: message.senderId, DisplayName: otherUser?.DisplayName, avatar: otherUser?.Avatar };
 
               const messageWithSender = { ...message, sender };
 

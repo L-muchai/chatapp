@@ -21,9 +21,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
     return chat.user1.id === user?.ID ? chat.user2 : chat.user1;
   };
 
-  const getLastMessage = (chat: any) => {
-    return chat.messages?.[0];
-  };
+  const getLastMessage = (chat: any) => chat.messages?.[0] || null;
 
   const formatMessageTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -39,7 +37,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
   const filteredChats = chats.filter(chat => {
     const otherUser = getOtherUser(chat);
     return (
-      otherUser.displayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      otherUser.DisplayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       otherUser.Username?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   });
@@ -122,19 +120,19 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                   data-testid={`chat-item-${chat.id}`}
                 >
                   <Avatar className="w-12 h-12">
-                    <AvatarImage src={otherUser.avatar} />
+                    <AvatarImage src={otherUser.Avatar} />
                     <AvatarFallback>
-                      {otherUser.displayName?.slice(0, 2)?.toUpperCase() || "U"}
+                      {otherUser.DisplayName?.slice(0, 2)?.toUpperCase() || "U"}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <h3 className="font-semibold text-foreground truncate" data-testid={`text-chat-name-${chat.id}`}>
-                        {otherUser.displayName}
+                        {otherUser.DisplayName}
                       </h3>
                       {lastMessage && (
                         <span className="text-xs text-muted-foreground" data-testid={`text-chat-time-${chat.id}`}>
-                          {safeFormatDate(lastMessage?.createdAt)}
+                          {safeFormatDate(lastMessage?.sentAt)}
                         </span>
                       )}
                     </div>

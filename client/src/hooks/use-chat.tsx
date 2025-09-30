@@ -36,7 +36,8 @@ export type Message = {
   chatId: number;
   senderId: number;
   content: string;
-  createdAt: string;
+  sentAt: string;
+  deliveredAt: string;
   read: boolean;
 };
 
@@ -81,11 +82,36 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     enabled: !!user?.IsProfileSetup,
   });
 
-  // Fetch messages for active chat
+  // Fetch messages for active chat - FIX: Use correct query format
   const { data: messages = [] } = useQuery<Message[]>({
     queryKey: ["chat", "conversations", activeChat?.id, "messages"],
+    queryFn: async () => {
+      if (!activeChat) return [];
+      const res = await apiRequest("GET", `/chat/conversations/${activeChat.id}/messages`);
+      const data = await res.json();
+      
+      // Transform backend response to match frontend Message type
+      return data.map((msg: any) => ({
+        id: msg.ID || msg.id,
+        chatId: msg.ConversationID || msg.conversationId || msg.conversation_id,
+        senderId: msg.SenderID || msg.senderId || msg.sender_id,
+        content: msg.Content || msg.content,
+        sentAt: msg.SentAt || msg.sentAt || msg.sent_at,
+        deliveredAt: msg.DeliveredAt || msg.deliveredAt || msg.delivered_at,
+        read: msg.Read ?? msg.read ?? false,
+      }));
+    },
     enabled: !!activeChat,
   });
+
+  // Debug effect to log messages
+  useEffect(() => {
+    console.log('Active chat changed:', activeChat?.id);
+    console.log('Messages loaded:', messages?.length);
+    if (messages?.length > 0) {
+      console.log('First message:', messages[0]);
+    }
+  }, [activeChat, messages]);
 
   // WebSocket connection
   useEffect(() => {
@@ -94,9 +120,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem("token");
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${API_URL.replace(/^https?:\/\//, '')}/ws?token=${encodeURIComponent(token || '')}`;
+    
+    console.log('Connecting to WebSocket:', wsUrl);
     const socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {
+      console.log('WebSocket connected');
       setIsConnected(true);
       socket.send(JSON.stringify({
         type: 'authenticate',
@@ -107,13 +136,23 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     socket.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+        console.log('WebSocket message received:', data);
 
         switch (data.type) {
           case 'new_message':
+            console.log('New message received:', {
+              conversationId: data.conversationId,
+              activeChat: activeChat?.id,
+              shouldUpdate: data.conversationId === activeChat?.id
+            });
+            
+            // Always invalidate conversations list to update last message
             queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
-            if (activeChat) {
+            
+            // If this message is for the active chat, invalidate its messages
+            if (data.conversationId) {
               queryClient.invalidateQueries({ 
-                queryKey: ["chat", "conversations", activeChat.id, "messages"] 
+                queryKey: ["chat", "conversations", data.conversationId, "messages"] 
               });
             }
             break;
@@ -127,56 +166,82 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
           case 'message_read':
             queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
+            if (activeChat) {
+              queryClient.invalidateQueries({ 
+                queryKey: ["chat", "conversations", activeChat.id, "messages"] 
+              });
+            }
             break;
+
+          default:
+            console.log('Unknown message type:', data.type);
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
       }
     };
 
-    socket.onclose = () => setIsConnected(false);
+    socket.onerror = (error) => {
+      console.error('WebSocket error:', error);
+    };
+
+    socket.onclose = () => {
+      console.log('WebSocket disconnected');
+      setIsConnected(false);
+    };
 
     setWs(socket);
 
-    return () => socket.close();
-  }, [user?.IsProfileSetup, user?.ID, queryClient, activeChat]);
+    return () => {
+      console.log('Closing WebSocket connection');
+      socket.close();
+    };
+  }, [user?.IsProfileSetup, user?.ID, queryClient, activeChat?.id]);
 
   // --- Actions ---
   const sendMessage = useCallback((content: string) => {
-    if (ws && activeChat && isConnected && user) {
-      // Use capitalized field names to match backend
-      const currentUserId = user.ID;
-      const user1Id = activeChat.user1.ID;
-      const user2Id = activeChat.user2.ID;
-      
-      // Determine the receiver (the other user in the chat)
-      const receiverId = user1Id === currentUserId ? user2Id : user1Id;
-      
-      console.log('DEBUG - Sending message:', {
+    if (!ws || !activeChat || !isConnected || !user) {
+      console.error('Cannot send message:', { 
+        hasWs: !!ws, 
+        hasActiveChat: !!activeChat, 
+        isConnected, 
+        hasUser: !!user 
+      });
+      return;
+    }
+
+    const currentUserId = user.ID;
+    const user1Id = activeChat.user1.ID;
+    const user2Id = activeChat.user2.ID;
+    
+    // Determine the receiver (the other user in the chat)
+    const receiverId = user1Id === currentUserId ? user2Id : user1Id;
+    
+    console.log('Sending message:', {
+      receiverId,
+      user1Id,
+      user2Id,
+      currentUserId,
+      content
+    });
+    
+    // Validate receiver_id
+    if (!receiverId || receiverId === 0) {
+      console.error('Invalid receiver ID:', {
         receiverId,
         user1Id,
         user2Id,
-        currentUserId
+        currentUserId,
+        activeChat
       });
-      
-      // Validate receiver_id
-      if (!receiverId || receiverId === 0) {
-        console.error('Invalid receiver ID:', {
-          receiverId,
-          user1Id,
-          user2Id,
-          currentUserId,
-          activeChat
-        });
-        return;
-      }
-      
-      ws.send(JSON.stringify({ 
-        type: 'message',
-        receiver_id: receiverId, 
-        content 
-      }));
+      return;
     }
+    
+    ws.send(JSON.stringify({ 
+      type: 'message',
+      receiver_id: receiverId, 
+      content 
+    }));
   }, [ws, activeChat, isConnected, user]);
 
   const startTyping = useCallback(() => {
@@ -193,8 +258,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const markMessagesAsRead = useCallback(async (chatId: number) => {
     try {
+      console.log('Marking messages as read for chat:', chatId);
       await apiRequest("POST", `/chat/conversations/${chatId}/read`);
       queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
+      queryClient.invalidateQueries({ 
+        queryKey: ["chat", "conversations", chatId, "messages"] 
+      });
     } catch (error) {
       console.error('Failed to mark messages as read:', error);
     }
@@ -222,6 +291,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       
       const res = await apiRequest("POST", "/chat/chats", { user2Id: userId });
       const chat = await res.json() as Chat;
+      console.log('Chat created:', chat);
       setActiveChat(chat);
       queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
     } catch (error) {

@@ -31,7 +31,7 @@ func WebSocketHandler(hub *websocket.Hub) gin.HandlerFunc {
 			return
 		}
 
-		client, err := websocket.NewClient(conn, token, hub) // ✅ fixed
+		client, err := websocket.NewClient(conn, token, hub)
 		if err != nil {
 			conn.WriteMessage(gorilla.CloseMessage, gorilla.FormatCloseMessage(
 				gorilla.ClosePolicyViolation, "invalid token"))
@@ -73,8 +73,6 @@ func GetConversations(c *gin.Context) {
 	for i, conv := range conversations {
 		log.Printf("DEBUG - Conv[%d]: ID=%d, User1ID=%d, User2ID=%d",
 			i, conv.ID, conv.User1ID, conv.User2ID)
-		log.Printf("DEBUG - Conv[%d] User1: %+v", i, conv.User1)
-		log.Printf("DEBUG - Conv[%d] User2: %+v", i, conv.User2)
 	}
 
 	c.JSON(http.StatusOK, conversations)
@@ -82,15 +80,46 @@ func GetConversations(c *gin.Context) {
 
 // Get all messages in a conversation
 func GetMessages(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
 	convoID := c.Param("id")
+
+	log.Printf("DEBUG - GetMessages called for conversation %s by user %v", convoID, userID)
+
+	// First verify the user is part of this conversation
+	var conversation models.Conversation
+	if err := database.DB.First(&conversation, convoID).Error; err != nil {
+		log.Printf("ERROR - Conversation %s not found: %v", convoID, err)
+		c.JSON(http.StatusNotFound, gin.H{"error": "conversation not found"})
+		return
+	}
+
+	// Check if user is part of this conversation
+	userIDUint := userID.(uint)
+	if conversation.User1ID != userIDUint && conversation.User2ID != userIDUint {
+		log.Printf("ERROR - User %d not authorized for conversation %s", userIDUint, convoID)
+		c.JSON(http.StatusForbidden, gin.H{"error": "not authorized"})
+		return
+	}
 
 	var messages []models.Message
 	if err := database.DB.
 		Where("conversation_id = ?", convoID).
-		Order("sent_at asc").
+		Order("sent_at ASC").
 		Find(&messages).Error; err != nil {
+		log.Printf("ERROR - Failed to fetch messages: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch messages"})
 		return
+	}
+
+	log.Printf("DEBUG - Found %d messages for conversation %s", len(messages), convoID)
+	if len(messages) > 0 {
+		log.Printf("DEBUG - First message: ID=%d, Content=%s, SenderID=%d",
+			messages[0].ID, messages[0].Content, messages[0].SenderID)
 	}
 
 	c.JSON(http.StatusOK, messages)
@@ -98,7 +127,7 @@ func GetMessages(c *gin.Context) {
 
 // SearchUsersHandler handles searching users by username
 func SearchUsersHandler(c *gin.Context) {
-	userIDVal, exists := c.Get("userID") // from JWT middleware
+	userIDVal, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
@@ -117,24 +146,13 @@ func SearchUsersHandler(c *gin.Context) {
 		return
 	}
 
-	// Only return safe fields
-	results := make([]gin.H, 0, len(users))
-	for _, u := range users {
-		results = append(results, gin.H{
-			"id":          u.ID,
-			"username":    u.Username,
-			"displayName": u.DisplayName,
-			"avatar":      u.Avatar, // make sure Avatar is a URL or path
-			"bio":         u.Bio,
-		})
-	}
-
-	c.JSON(http.StatusOK, results)
+	// Return full user objects matching frontend BackendUser type
+	c.JSON(http.StatusOK, users)
 }
 
 // CreateChatHandler starts a new conversation or returns existing one
 func CreateChatHandler(c *gin.Context) {
-	userIDVal, exists := c.Get("userID") // from JWT middleware
+	userIDVal, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
@@ -145,33 +163,39 @@ func CreateChatHandler(c *gin.Context) {
 		User2ID uint `json:"user2Id" binding:"required,gt=0"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Printf("ERROR - Invalid request body: %v", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 		return
 	}
 
+	log.Printf("DEBUG - Creating chat between user %d and user %d", currentUserID, req.User2ID)
+
 	// Verify user2 exists
 	var user2 models.User
 	if err := database.DB.First(&user2, req.User2ID).Error; err != nil {
+		log.Printf("ERROR - User %d not found: %v", req.User2ID, err)
 		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
 	}
 
 	convo, err := GetOrCreateConversation(currentUserID, req.User2ID)
 	if err != nil {
+		log.Printf("ERROR - Failed to create conversation: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create conversation"})
 		return
 	}
 
-	// 🔑 Preload users so frontend gets user1/user2 objects
+	// Preload users so frontend gets user1/user2 objects
 	if err := database.DB.
 		Preload("User1").
 		Preload("User2").
 		First(&convo, convo.ID).Error; err != nil {
+		log.Printf("ERROR - Failed to load conversation users: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load users"})
 		return
 	}
 
-	// Optionally include the last message or any metadata
+	log.Printf("DEBUG - Created/found conversation: ID=%d", convo.ID)
 	c.JSON(http.StatusOK, convo)
 }
 
@@ -186,14 +210,16 @@ func MarkMessagesAsReadHandler(c *gin.Context) {
 
 	conversationID := c.Param("id")
 
-	// Convert string to uint
 	var convoID uint
 	if _, err := fmt.Sscanf(conversationID, "%d", &convoID); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid conversation ID"})
 		return
 	}
 
+	log.Printf("DEBUG - Marking messages as read for conversation %d by user %d", convoID, currentUserID)
+
 	if err := MarkMessagesAsRead(currentUserID, convoID); err != nil {
+		log.Printf("ERROR - Failed to mark messages as read: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to mark messages as read"})
 		return
 	}
