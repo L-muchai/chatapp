@@ -35,10 +35,10 @@ export function UserSearchModal({ isOpen, onClose }: UserSearchModalProps) {
           const results = await searchUsers(searchQuery.trim());
           setSearchResults(
             results.map((user: any) => ({
-              id: user.id, // Now preserves the numeric type
-              username: user.username,
-              displayName: user.displayName,
-              avatar: user.avatar,
+              id: user.ID, // Now preserves the numeric type
+              username: user.Username,
+              displayName: user.DisplayName,
+              avatar: user.Avatar,
               bio: user.bio,
             }))
           );

@@ -1,8 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
-import { ChatSidebar } from "../components/chat/chat-sidebar";
-import { ChatArea } from "../components/chat/chat-area";
 import { UserSearchModal } from "../components/chat/user-search-modal";
 import { useState } from "react";
+import { ChatLayout } from "@/components/chat/chat-layout";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -12,8 +11,12 @@ export default function HomePage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-foreground mb-2">Setting up your profile...</h1>
-          <p className="text-muted-foreground">Please complete your profile setup first.</p>
+          <h1 className="text-2xl font-bold text-foreground mb-2">
+            Setting up your profile...
+          </h1>
+          <p className="text-muted-foreground">
+            Please complete your profile setup first.
+          </p>
         </div>
       </div>
     );
@@ -21,14 +24,13 @@ export default function HomePage() {
 
   return (
     <>
-      <div className="h-screen flex bg-background">
-        <ChatSidebar onOpenUserSearch={() => setIsUserSearchOpen(true)} />
-        <ChatArea />
+      <div className="h-screen bg-background">
+        <ChatLayout onOpenUserSearch={() => setIsUserSearchOpen(true)} />
       </div>
-      
-      <UserSearchModal 
-        isOpen={isUserSearchOpen} 
-        onClose={() => setIsUserSearchOpen(false)} 
+
+      <UserSearchModal
+        isOpen={isUserSearchOpen}
+        onClose={() => setIsUserSearchOpen(false)}
       />
     </>
   );
