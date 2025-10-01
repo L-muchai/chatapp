@@ -43,7 +43,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
   });
 
   return (
-    <div className="w-80 bg-card border-r border-border flex flex-col">
+    <div className="sm:w-80 w-full bg-card border-r border-border flex flex-col min-h-screen">
       {/* Header */}
       <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
@@ -150,7 +150,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
       </div>
 
       {/* Add New Chat Button */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border mt-auto">
         <Button 
           className="w-full" 
           onClick={onOpenUserSearch}
