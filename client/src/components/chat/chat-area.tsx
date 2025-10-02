@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MessageBubble } from "./message-bubble";
-import { Phone, Video, MoreVertical, Paperclip, Send, MessageCircle } from "lucide-react";
+import { Phone, MoreVertical, Paperclip, Send, MessageCircle } from "lucide-react"; // removed Video
 import { useState, useEffect, useRef, KeyboardEvent } from "react";
 import { format, isToday, isYesterday } from "date-fns";
 
@@ -47,12 +47,10 @@ export function ChatArea() {
       startTyping();
     }
 
-    // Clear existing timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Set new timeout to stop typing
     typingTimeoutRef.current = setTimeout(() => {
       setIsUserTyping(false);
       stopTyping();
@@ -85,11 +83,10 @@ export function ChatArea() {
     const groups: { [key: string]: typeof messages } = {};
     
     messages.forEach(message => {
-      // Validate the date before formatting
       if (!message.sentAt) return;
       
       const dateObj = new Date(message.sentAt);
-      if (isNaN(dateObj.getTime())) return; // Skip invalid dates
+      if (isNaN(dateObj.getTime())) return;
       
       const date = format(dateObj, "yyyy-MM-dd");
       if (!groups[date]) {
@@ -142,9 +139,7 @@ export function ChatArea() {
             <Button variant="ghost" size="sm" title="Voice call" data-testid="button-voice-call">
               <Phone className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" title="Video call" data-testid="button-video-call">
-              <Video className="w-4 h-4" />
-            </Button>
+            {/* Removed Video Call Button */}
             <Button variant="ghost" size="sm" title="More options" data-testid="button-more-options">
               <MoreVertical className="w-4 h-4" />
             </Button>

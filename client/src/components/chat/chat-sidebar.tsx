@@ -18,21 +18,15 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const getOtherUser = (chat: any) => {
-    return chat.user1.id === user?.ID ? chat.user2 : chat.user1;
+    // Try both 'id' and 'ID' properties and use strict equality
+    const currentUserId = user?.ID;
+    const user1Id = chat.user1.ID || chat.user1.id;
+    const user2Id = chat.user2.ID || chat.user2.id;
+    
+    return user1Id === currentUserId ? chat.user2 : chat.user1;
   };
 
   const getLastMessage = (chat: any) => chat.messages?.[0] || null;
-
-  const formatMessageTime = (dateString: string) => {
-    const date = new Date(dateString);
-    if (isToday(date)) {
-      return format(date, "h:mm a");
-    } else if (isYesterday(date)) {
-      return "Yesterday";
-    } else {
-      return formatDistanceToNow(date, { addSuffix: false });
-    }
-  };
 
   const filteredChats = chats.filter(chat => {
     const otherUser = getOtherUser(chat);
@@ -130,11 +124,21 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                       <h3 className="font-semibold text-foreground truncate" data-testid={`text-chat-name-${chat.id}`}>
                         {otherUser.DisplayName}
                       </h3>
-                      {lastMessage && (
-                        <span className="text-xs text-muted-foreground" data-testid={`text-chat-time-${chat.id}`}>
-                          {safeFormatDate(lastMessage?.sentAt)}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {lastMessage && lastMessage.sentAt && (
+                          <span className="text-xs text-muted-foreground" data-testid={`text-chat-time-${chat.id}`}>
+                            {safeFormatDate(lastMessage.sentAt, "")}
+                          </span>
+                        )}
+                        {(chat.unread_count ?? 0) > 0 && (
+                          <span 
+                            className="flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-full"
+                            data-testid={`unread-badge-${chat.id}`}
+                          >
+                            {(chat.unread_count ?? 0) > 99 ? '99+' : chat.unread_count}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground truncate" data-testid={`text-chat-last-message-${chat.id}`}>

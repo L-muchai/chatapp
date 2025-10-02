@@ -29,6 +29,7 @@ export type Chat = {
   lastMessage?: string;
   UpdatedAt: string;
   messages?: Message[];
+  unread_count?: number;
 };
 
 export type Message = {

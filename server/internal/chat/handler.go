@@ -47,6 +47,8 @@ func WebSocketHandler(hub *websocket.Hub) gin.HandlerFunc {
 }
 
 // Get all conversations for a user
+// Update GetConversations to include unread count
+// Update GetConversations to include unread count
 func GetConversations(c *gin.Context) {
 	userID, exists := c.Get("userID")
 	if !exists {
@@ -68,14 +70,28 @@ func GetConversations(c *gin.Context) {
 		return
 	}
 
-	// Debug logging
-	log.Printf("DEBUG - Found %d conversations for user %v", len(conversations), userID)
-	for i, conv := range conversations {
-		log.Printf("DEBUG - Conv[%d]: ID=%d, User1ID=%d, User2ID=%d",
-			i, conv.ID, conv.User1ID, conv.User2ID)
+	// Build response with unread counts - FIXED VERSION
+	type ConversationWithUnread struct {
+		models.Conversation
+		UnreadCount int64 `json:"unread_count"` // ✅ Ensure this JSON tag is present
 	}
 
-	c.JSON(http.StatusOK, conversations)
+	result := make([]ConversationWithUnread, len(conversations))
+	for i, conv := range conversations {
+		unreadCount, err := CountUnreadMessages(userID.(uint), conv.ID)
+		if err != nil {
+			log.Printf("WARNING - Failed to count unread messages for conversation %d: %v", conv.ID, err)
+			unreadCount = 0
+		}
+
+		result[i] = ConversationWithUnread{
+			Conversation: conv,
+			UnreadCount:  unreadCount,
+		}
+	}
+
+	log.Printf("DEBUG - Found %d conversations for user %v with unread counts", len(result), userID)
+	c.JSON(http.StatusOK, result)
 }
 
 // Get all messages in a conversation
