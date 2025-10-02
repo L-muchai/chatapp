@@ -20,6 +20,7 @@ func RegisterAuthRoutes(router *gin.RouterGroup) {
 
 	// Protected routes (require JWT authentication)
 	router.POST("/profile-setup", middleware.AuthMiddleware(), auth.SetProfileHandler)
+	router.PUT("/profile", middleware.AuthMiddleware(), auth.UpdateProfileHandler)
 
 	// ✅ Return the authenticated user
 	router.GET("/me", middleware.AuthMiddleware(), func(c *gin.Context) {

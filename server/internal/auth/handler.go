@@ -175,3 +175,59 @@ func SetProfileHandler(c *gin.Context) {
 		"user":    user,
 	})
 }
+
+type UpdateProfileRequest struct {
+	Username    string `json:"username" binding:"required"`
+	DisplayName string `json:"displayName" binding:"required"`
+	Bio         string `json:"bio"`
+}
+
+func UpdateProfileHandler(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var req UpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	user, err := GetUserByID(userID.(uint))
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	// Check if username is being changed and if it's already taken
+	if user.Username != req.Username {
+		existingUser, _ := GetUserByUsername(req.Username)
+		if existingUser != nil && existingUser.ID != user.ID {
+			c.JSON(http.StatusConflict, gin.H{"error": "username already exists"})
+			return
+		}
+	}
+
+	user.Username = req.Username
+	user.DisplayName = req.DisplayName
+	user.Bio = req.Bio
+
+	if err := UpdateUser(user); err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) ||
+			strings.Contains(strings.ToLower(err.Error()), "duplicate key") {
+			c.JSON(http.StatusConflict, gin.H{"error": "username already exists"})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update profile"})
+		return
+	}
+
+	user.Password = ""
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Profile updated successfully",
+		"user":    user,
+	})
+}

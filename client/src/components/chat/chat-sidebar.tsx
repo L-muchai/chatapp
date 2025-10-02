@@ -3,10 +3,17 @@ import { useChat } from "@/hooks/use-chat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, LogOut, Search, Plus, MessageCircle } from "lucide-react";
-import { useState } from "react";
-import { format, formatDistanceToNow, isToday, isYesterday } from "date-fns";
+import { Search, Plus, MessageCircle, MoreVertical } from "lucide-react";
+import { useState, useEffect } from "react";
 import { safeFormatDate } from "@/utils/date";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useNavigate } from "react-router-dom";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ChatSidebarProps {
   onOpenUserSearch: () => void;
@@ -16,19 +23,36 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
   const { user, logoutMutation } = useAuth();
   const { chats, activeChat, setActiveChat } = useChat();
   const [searchQuery, setSearchQuery] = useState("");
+  const isMobile = useIsMobile();
+  const navigate = useNavigate();
+
+  // Debugging to check isMobile value on every render
+  useEffect(() => {
+    console.log("ChatSidebar - isMobile:", isMobile);
+  }, [isMobile]);
+
+  // Handler for settings menu click
+  function handleSettingsClick() {
+    console.log("handleSettingsClick called. isMobile:", isMobile);
+    if (isMobile) {
+      console.log("Navigating to /settings (mobile)");
+      navigate("/settings");
+    } else {
+      console.log("Navigating to /settings/profile (desktop)");
+      navigate("/settings/profile");
+    }
+  }
 
   const getOtherUser = (chat: any) => {
-    // Try both 'id' and 'ID' properties and use strict equality
     const currentUserId = user?.ID;
     const user1Id = chat.user1.ID || chat.user1.id;
     const user2Id = chat.user2.ID || chat.user2.id;
-    
     return user1Id === currentUserId ? chat.user2 : chat.user1;
   };
 
   const getLastMessage = (chat: any) => chat.messages?.[0] || null;
 
-  const filteredChats = chats.filter(chat => {
+  const filteredChats = chats.filter((chat) => {
     const otherUser = getOtherUser(chat);
     return (
       otherUser.DisplayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -58,19 +82,24 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" title="Settings" data-testid="button-settings">
-              <Settings className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              title="Log out"
-              onClick={() => logoutMutation.mutate()}
-              disabled={logoutMutation.isPending}
-              data-testid="button-logout"
-            >
-              <LogOut className="w-4 h-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" title="Menu" data-testid="button-menu">
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleSettingsClick}>
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => logoutMutation.mutate()}
+                  disabled={logoutMutation.isPending}
+                >
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -106,9 +135,7 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                 <div
                   key={chat.id}
                   className={`flex items-center space-x-3 p-3 rounded-lg cursor-pointer transition-colors ${
-                    isActive
-                      ? "bg-accent"
-                      : "hover:bg-secondary"
+                    isActive ? "bg-accent" : "hover:bg-secondary"
                   }`}
                   onClick={() => setActiveChat(chat)}
                   data-testid={`chat-item-${chat.id}`}
@@ -121,27 +148,36 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-foreground truncate" data-testid={`text-chat-name-${chat.id}`}>
+                      <h3
+                        className="font-semibold text-foreground truncate"
+                        data-testid={`text-chat-name-${chat.id}`}
+                      >
                         {otherUser.DisplayName}
                       </h3>
                       <div className="flex items-center gap-2">
                         {lastMessage && lastMessage.sentAt && (
-                          <span className="text-xs text-muted-foreground" data-testid={`text-chat-time-${chat.id}`}>
+                          <span
+                            className="text-xs text-muted-foreground"
+                            data-testid={`text-chat-time-${chat.id}`}
+                          >
                             {safeFormatDate(lastMessage.sentAt, "")}
                           </span>
                         )}
                         {(chat.unread_count ?? 0) > 0 && (
-                          <span 
+                          <span
                             className="flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-full"
                             data-testid={`unread-badge-${chat.id}`}
                           >
-                            {(chat.unread_count ?? 0) > 99 ? '99+' : chat.unread_count}
+                            {(chat.unread_count ?? 0) > 99 ? "99+" : chat.unread_count}
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-sm text-muted-foreground truncate" data-testid={`text-chat-last-message-${chat.id}`}>
+                      <p
+                        className="text-sm text-muted-foreground truncate"
+                        data-testid={`text-chat-last-message-${chat.id}`}
+                      >
                         {lastMessage?.content || "No messages yet"}
                       </p>
                     </div>
@@ -155,8 +191,8 @@ export function ChatSidebar({ onOpenUserSearch }: ChatSidebarProps) {
 
       {/* Add New Chat Button */}
       <div className="p-4 border-t border-border mt-auto">
-        <Button 
-          className="w-full" 
+        <Button
+          className="w-full"
           onClick={onOpenUserSearch}
           data-testid="button-new-chat"
         >
